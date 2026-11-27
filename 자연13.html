@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자연선택 실험실 | 변이에서 자연선택까지</title>
+<style>
+:root {
+  --bg:#f4f6f2;
+  --card:#fff;
+  --ink:#202923;
+  --muted:#718078;
+  --line:#e4e9e3;
+  --green:#326b50;
+  --soft:#e6f0e8;
+  --gold:#b88b35;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+header {
+  background:#203d30;
+  color:white;
+  padding:27px 20px;
+}
+.wrap,main {
+  max-width:1140px;
+  margin:auto;
+}
+.eyebrow {
+  font-size:12px;
+  letter-spacing:.14em;
+  color:#bad6c1;
+  font-weight:800;
+}
+h1 {
+  margin:9px 0;
+  font-size:clamp(25px,4vw,37px);
+}
+header p {
+  margin:0;
+  color:#d3e0d6;
+  line-height:1.7;
+}
+main { padding:20px 17px 40px; }
+
+.steps {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-bottom:16px;
+}
+.stage {
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fff;
+  color:var(--muted);
+  line-height:1.6;
+}
+.stage strong {
+  display:block;
+  font-size:14px;
+}
+.stage small { font-size:12px; }
+.stage.active {
+  border-color:var(--green);
+  background:var(--soft);
+  color:#284e38;
+  box-shadow:inset 0 0 0 1px var(--green);
+}
+.stage.done { background:#edf2ed; }
+
+.topline {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:13px;
+}
+.pill {
+  background:var(--soft);
+  color:var(--green);
+  padding:7px 12px;
+  border-radius:30px;
+  font-size:12px;
+  font-weight:800;
+}
+#status {
+  color:var(--muted);
+  font-size:12px;
+}
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(290px,.85fr);
+  gap:16px;
+}
+.card {
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:18px;
+  box-shadow:0 8px 26px #203d3009;
+}
+h2 {
+  font-size:16px;
+  margin:0 0 14px;
+}
+.scene {
+  position:relative;
+  overflow:hidden;
+  border-radius:12px;
+  height:270px;
+  background:#d9d9d9;
+}
+.bark {
+  position:absolute;
+  inset:0;
+  opacity:.32;
+  pointer-events:none;
+  background:
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 28px,
+      #0002 29px 32px,
+      transparent 34px 66px
+    ),
+    repeating-linear-gradient(
+      3deg,
+      transparent 0 47px,
+      #ffffff28 49px 51px,
+      transparent 53px 80px
+    );
+}
+.scene-label,.scene-foot {
+  position:absolute;
+  z-index:2;
+  background:#17271fd9;
+  color:white;
+  border-radius:7px;
+  padding:6px 9px;
+  font-size:11px;
+  pointer-events:none;
+}
+.scene-label { top:11px; left:11px; }
+.scene-foot { bottom:10px; right:10px; }
+
+.moth {
+  position:absolute;
+  width:23px;
+  height:16px;
+  transform:translate(-50%,-50%);
+}
+.moth::before,.moth::after {
+  content:"";
+  position:absolute;
+  top:1px;
+  width:12px;
+  height:14px;
+  background:var(--moth);
+  border:1px solid #3338;
+}
+.moth::before {
+  left:0;
+  border-radius:90% 15% 75% 20%;
+  transform:rotate(16deg);
+}
+.moth::after {
+  right:0;
+  border-radius:15% 90% 20% 75%;
+  transform:rotate(-16deg);
+}
+.moth i {
+  position:absolute;
+  z-index:1;
+  left:10px;
+  top:4px;
+  width:3px;
+  height:10px;
+  background:#333;
+  border-radius:5px;
+}
+.stats {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin-top:12px;
+}
+.stat {
+  background:#f3f6f1;
+  padding:11px 8px;
+  border-radius:10px;
+}
+.stat small {
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+}
+.stat strong {
+  display:block;
+  margin-top:5px;
+  font-size:20px;
+}
+.insight {
+  margin-top:14px;
+  background:#edf4ee;
+  border:1px solid #dce9de;
+  border-radius:12px;
+  padding:14px;
+  line-height:1.8;
+  font-size:13px;
+}
+.insight strong { color:var(--green); }
+.controls { display:grid; gap:16px; }
+.control label {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:13px;
+  font-weight:750;
+  margin-bottom:7px;
+}
+output { color:var(--green); }
+button,select,input { font:inherit; }
+select {
+  width:100%;
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:white;
+  color:var(--ink);
+}
+input[type=range] {
+  width:100%;
+  accent-color:var(--green);
+}
+button {
+  border:0;
+  border-radius:10px;
+  padding:11px 12px;
+  background:var(--green);
+  color:white;
+  font-weight:750;
+  cursor:pointer;
+}
+button:hover:not(:disabled) { filter:brightness(1.08); }
+button.secondary {
+  background:#edf2ed;
+  color:#304b39;
+}
+button:disabled {
+  opacity:.43;
+  cursor:not-allowed;
+}
+button:focus-visible {
+  outline:3px solid #d1ae62;
+  outline-offset:3px;
+}
+.actions {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.actions button {
+  flex:1;
+  min-width:105px;
+}
+#advance { width:100%; }
+.note {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.75;
+  margin:9px 0 0;
+}
+.phase-note {
+  padding:10px 12px;
+  background:#f3f6f1;
+  border-radius:9px;
+  font-size:12px;
+  line-height:1.7;
+}
+.charts {
+  display:grid;
+  grid-template-columns:1.2fr 1fr;
+  gap:16px;
+  margin-top:16px;
+}
+.chart-wrap {
+  height:240px;
+  position:relative;
+}
+canvas {
+  display:block;
+  width:100%;
+  height:100%;
+}
+.legend {
+  display:flex;
+  gap:14px;
+  flex-wrap:wrap;
+  margin-top:8px;
+  color:var(--muted);
+  font-size:11px;
+}
+.dot {
+  display:inline-block;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  margin-right:4px;
+}
+.footer {
+  margin-top:18px;
+  font-size:11px;
+  line-height:1.8;
+  color:var(--muted);
+}
+@media(max-width:800px) {
+  .layout,.charts { grid-template-columns:1fr; }
+  .stage { padding:10px; }
+  .stage strong { font-size:12px; }
+  .stage small { font-size:10px; }
+  .stat strong { font-size:17px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">VARIATION → NATURAL SELECTION</div>
+    <h1>자연선택 실험실</h1>
+    <p>
+      같은 색의 나방에서 시작해, 돌연변이로 다양한 색이 생기고<br>
+      환경에 따른 생존·번식 차이가 나타나는 과정을 관찰해 보세요.
+    </p>
+  </div>
+</header>
+
+<main>
+  <div class="steps">
+    <div id="stage0" class="stage active">
+      <strong>① 같은 색으로 시작</strong>
+      <small>모든 나방의 색소 지수 50</small>
+    </div>
+    <div id="stage1" class="stage">
+      <strong>② 돌연변이 관찰</strong>
+      <small>포식 없이 새로운 색깔 출현</small>
+    </div>
+    <div id="stage2" class="stage">
+      <strong>③ 자연선택 관찰</strong>
+      <small>환경에 따른 생존·번식 차이</small>
+    </div>
+  </div>
+
+  <div class="topline">
+    <span id="phaseBadge" class="pill">① 초기 상태</span>
+    <span id="status" role="status">실험 준비 완료</span>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <h2>서식지와 개체군</h2>
+
+      <div id="scene" class="scene">
+        <div class="bark"></div>
+        <div id="moths"></div>
+        <div id="habitatLabel" class="scene-label"></div>
+        <div class="scene-foot">200마리 중 90마리를 표시합니다</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <small>현재 세대</small>
+          <strong id="generation">0세대</strong>
+        </div>
+        <div class="stat">
+          <small>개체 수</small>
+          <strong id="population">200마리</strong>
+        </div>
+        <div class="stat">
+          <small>평균 색소 지수</small>
+          <strong id="average">50.0</strong>
+        </div>
+        <div class="stat">
+          <small>색소 지수 표준편차</small>
+          <strong id="spread">0.0</strong>
+        </div>
+      </div>
+
+      <div id="insight" class="insight" aria-live="polite"></div>
+    </section>
+
+    <aside class="card">
+      <h2>실험 진행과 조건 설정</h2>
+
+      <div class="controls">
+        <button id="advance">② 돌연변이 단계 시작</button>
+
+        <div id="phaseNote" class="phase-note"></div>
+
+        <div class="control">
+          <label for="mutation">
+            돌연변이 확률
+            <output id="mutOut">3%</output>
+          </label>
+          <input
+            id="mutation"
+            type="range"
+            min="0"
+            max="20"
+            value="3"
+          >
+          <p class="note">
+            자손 한 마리에게 색깔 변화가 발생할 확률이에요.
+            변화는 밝아지거나 어두워지는 방향으로 무작위로 일어나요.
+          </p>
+        </div>
+
+        <div class="control">
+          <label for="environment">
+            나무껍질 환경
+            <output id="envOut">밝은색</output>
+          </label>
+          <select id="environment">
+            <option value="15">밝은 나무껍질</option>
+            <option value="85">어두운 나무껍질</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label for="predation">
+            포식 압력
+            <output id="predOut">65%</output>
+          </label>
+          <input
+            id="predation"
+            type="range"
+            min="0"
+            max="100"
+            value="65"
+          >
+          <p class="note">
+            ③단계부터 적용돼요.
+            ②단계에서는 설정값과 관계없이 포식이 없어요.
+          </p>
+        </div>
+
+        <div class="actions">
+          <button id="next" disabled>다음 세대 진행</button>
+          <button id="run" class="secondary" disabled>
+            10세대 자동 진행
+          </button>
+        </div>
+
+        <div class="actions">
+          <button id="change" class="secondary">환경 급변시키기</button>
+          <button id="reset" class="secondary">초기화</button>
+        </div>
+      </div>
+
+      <p class="note">
+        초기화하면 현재 조건은 유지하고,
+        모든 나방이 색소 지수 50인 ①단계로 돌아가요.
+      </p>
+    </aside>
+  </div>
+
+  <div class="charts">
+    <section class="card">
+      <h2>세대별 평균과 환경 변화</h2>
+      <div class="chart-wrap">
+        <canvas
+          id="historyChart"
+          role="img"
+          aria-label="세대별 평균 색소 지수와 환경 변경 이력"
+        ></canvas>
+      </div>
+      <div class="legend">
+        <span>
+          <i class="dot" style="background:#326b50"></i>
+          평균 색소 지수
+        </span>
+        <span>
+          <i class="dot" style="background:#b88b35"></i>
+          환경 기준값
+        </span>
+        <span>회색 세로선: 자연선택 단계 시작</span>
+      </div>
+      <p class="note">
+        ②단계의 환경 기준선은 배경 설정만 나타내며,
+        이때는 포식이 적용되지 않아요.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>현재 나방의 색깔 분포</h2>
+      <div class="chart-wrap">
+        <canvas
+          id="distributionChart"
+          role="img"
+          aria-label="색소 지수 구간별 나방 개체 수"
+        ></canvas>
+      </div>
+      <p class="note">
+        가로축: 색소 지수, 세로축: 개체 수.<br>
+        0은 매우 밝고, 100은 매우 어두워요.
+        막대가 여러 구간에 퍼지면 색깔이 다양해진 거예요.
+      </p>
+    </section>
+  </div>
+
+  <div class="footer">
+    학습용 단순화 모델입니다. 자손은 부모 한 마리의 색소 지수를
+    물려받으며 실제 교배와 유전자 조합은 직접 구현하지 않습니다.
+    돌연변이의 색소 지수 변화량은 평균 0, 표준편차 12인 정규분포로
+    고정했으며, 실제 나방에서 측정한 수치가 아닙니다.
+    ③단계에서도 돌연변이는 계속 발생할 수 있습니다.
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  const N = 200;
+  const DISPLAY_COUNT = 90;
+
+  // 조절 항목에서는 삭제하고 내부 상수로 고정합니다.
+  const MUTATION_SD = 12;
+
+  const INITIAL_MESSAGE = `
+    <strong>① 같은 색의 나방에서 시작해요</strong><br>
+    모든 나방의 색소 지수는 50입니다.
+    평균은 50이고 색소 지수의 표준편차는 0이에요.<br>
+    ‘② 돌연변이 단계 시작’을 눌러 주세요.
+  `;
+
+  let population = [];
+  let generation = 0;
+
+  // 0: 초기 상태, 1: 돌연변이 관찰, 2: 자연선택 관찰
+  let phase = 0;
+  let extinct = false;
+
+  let history = [];
+  let environmentHistory = [];
+  let selectionStartGeneration = null;
+
+  let running = false;
+  let timer = null;
+  let autoRemaining = 0;
+
+  const rand = () => Math.random();
+  const clamp = value => Math.max(0, Math.min(100, value));
+
+  const gaussian = () =>
+    Math.sqrt(-2 * Math.log(Math.max(1e-9, rand()))) *
+    Math.cos(2 * Math.PI * rand());
+
+  const env = () => Number($("environment").value);
+
+  function createMoth(shade) {
+    return {
+      shade: clamp(shade),
+      x: 5 + rand() * 90,
+      y: 20 + rand() * 60
+    };
+  }
+
+  function average() {
+    if (!population.length) return null;
+
+    return population.reduce(
+      (sum, moth) => sum + moth.shade,
+      0
+    ) / population.length;
+  }
+
+  function standardDeviation() {
+    if (!population.length) return null;
+
+    const mean = average();
+
+    return Math.sqrt(
+      population.reduce(
+        (sum, moth) => sum + (moth.shade - mean) ** 2,
+        0
+      ) / population.length
+    );
+  }
+
+  function hasVariation() {
+    if (population.length < 2) return false;
+
+    const first = population[0].shade;
+
+    return population.some(
+      moth => Math.abs(moth.shade - first) > 1e-8
+    );
+  }
+
+  function record() {
+    history.push({
+      g: generation,
+      avg: average(),
+      env: env(),
+      phase
+    });
+  }
+
+  function stopAuto() {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+
+    running = false;
+    autoRemaining = 0;
+    updateControls();
+  }
+
+  function reset() {
+    stopAuto();
+
+    phase = 0;
+    extinct = false;
+    generation = 0;
+
+    // 全個体を同じ色で生成します。
+    population = Array.from(
+      { length: N },
+      () => createMoth(50)
+    );
+
+    history = [];
+    environmentHistory = [{ g: 0, env: env() }];
+    selectionStartGeneration = null;
+
+    record();
+    updateLabels();
+    render();
+
+    $("status").textContent = "初期状態".replace(
+      "初期状態",
+      "全個体を同じ色で生成しました"
+    );
+
+    $("status").textContent =
+      "초기화 완료 · 모든 나방의 색소 지수 50";
+
+    $("insight").innerHTML = INITIAL_MESSAGE;
+  }
+
+  function updateLabels() {
+    $("mutOut").textContent = $("mutation").value + "%";
+    $("predOut").textContent = $("predation").value + "%";
+    $("envOut").textContent = env() > 50 ? "어두운색" : "밝은색";
+  }
+
+  function updateControls() {
+    const canStep = phase > 0 && !extinct;
+
+    $("next").disabled = !canStep || running;
+    $("run").disabled = !canStep;
+    $("run").textContent = running
+      ? "자동 진행 중지"
+      : "10세대 자동 진행";
+
+    $("predation").disabled = phase !== 2 || extinct;
+
+    if (phase === 0) {
+      $("advance").textContent = "② 돌연변이 단계 시작";
+      $("advance").disabled = false;
+      $("phaseBadge").textContent = "① 초기 상태";
+
+      $("phaseNote").textContent =
+        "모든 나방의 색깔이 같습니다. " +
+        "다음 단계에서 포식 없이 돌연변이의 출현을 관찰해요.";
+    } else if (phase === 1) {
+      $("advance").textContent = "③ 자연선택 단계 시작";
+      $("advance").disabled =
+        running || extinct || !hasVariation();
+
+      $("phaseBadge").textContent = "② 돌연변이 관찰";
+
+      $("phaseNote").textContent = hasVariation()
+        ? "새로운 색깔이 나타났어요. 더 관찰하거나 " +
+          "③단계로 넘어가 포식을 적용할 수 있어요."
+        : "‘다음 세대 진행’을 눌러 보세요. " +
+          "서로 다른 색깔이 나타나면 ③단계로 넘어갈 수 있어요.";
+    } else {
+      $("advance").textContent = "③ 자연선택 단계 진행 중";
+      $("advance").disabled = true;
+      $("phaseBadge").textContent = "③ 자연선택 관찰";
+
+      $("phaseNote").textContent =
+        "이제 포식 압력이 적용됩니다. " +
+        "환경과 색깔이 비슷한 개체가 상대적으로 살아남기 쉬워요. " +
+        "돌연변이도 계속 발생할 수 있어요.";
+    }
+
+    if (extinct) {
+      $("phaseNote").textContent =
+        "생존 개체가 없어 번식할 수 없습니다. 초기화해 주세요.";
+    }
+
+    for (let index = 0; index < 3; index++) {
+      $("stage" + index).className =
+        "stage" +
+        (index === phase ? " active" : "") +
+        (index < phase ? " done" : "");
+    }
+  }
+
+  function advancePhase() {
+    if (running || extinct) return;
+
+    if (phase === 0) {
+      phase = 1;
+
+      $("status").textContent =
+        "돌연변이 단계 시작 · 포식 없음";
+
+      $("insight").innerHTML = `
+        <strong>② 돌연변이로 새로운 색깔이 생기는지 관찰해요</strong><br>
+        다음 세대를 진행하면 부모의 색깔을 물려받은 자손 중
+        일부에게 무작위 색깔 변화가 생깁니다.<br>
+        지금은 포식이 없어서 배경색에 따른 생존 차이는 없어요.
+        돌연변이 확률이 0%이면 새로운 색깔은 생기지 않습니다.
+      `;
+    } else if (phase === 1 && hasVariation()) {
+      phase = 2;
+      selectionStartGeneration = generation;
+
+      $("status").textContent =
+        "자연선택 단계 시작 · 다음 세대부터 포식 적용";
+
+      $("insight").innerHTML = `
+        <strong>③ 환경에 따른 생존·번식 차이를 관찰해요</strong><br>
+        현재 개체군의 색깔은 그대로 유지됩니다.
+        다음 세대부터는 환경과 색깔이 다른 개체일수록
+        포식될 가능성이 커집니다.<br>
+        밝은 환경과 어두운 환경에서 색깔 분포가
+        어떻게 달라지는지 비교해 보세요.
+      `;
+    }
+
+    render();
+  }
+
+  function step() {
+    if (phase === 0 || extinct) return;
+
+    const target = env();
+    const mutationRate = Number($("mutation").value) / 100;
+
+    // ②단계에서는 설정값과 관계없이 포식을 적용하지 않습니다.
+    const pressure = phase === 2
+      ? Number($("predation").value) / 100
+      : 0;
+
+    const survivors = [];
+
+    for (const moth of population) {
+      const mismatch = Math.abs(moth.shade - target) / 100;
+      const deathRisk = pressure * (0.08 + 0.82 * mismatch);
+
+      if (rand() > deathRisk) {
+        survivors.push(moth);
+      }
+    }
+
+    if (!survivors.length) {
+      population = [];
+      generation++;
+      extinct = true;
+
+      record();
+      stopAuto();
+      render();
+
+      $("status").textContent = "개체군 멸종";
+      $("insight").innerHTML = `
+        <strong>생존 개체가 없습니다</strong><br>
+        부모가 될 개체가 없어 다음 세대를 만들 수 없어요.
+        초기화해 다시 관찰해 주세요.
+      `;
+      return;
+    }
+
+    let mutationCount = 0;
+    const nextPopulation = [];
+
+    for (let index = 0; index < N; index++) {
+      const parent = survivors[
+        Math.floor(rand() * survivors.length)
+      ];
+
+      let shade = parent.shade;
+
+      if (rand() < mutationRate) {
+        shade += gaussian() * MUTATION_SD;
+        mutationCount++;
+      }
+
+      nextPopulation.push(createMoth(shade));
+    }
+
+    population = nextPopulation;
+    generation++;
+
+    record();
+    render();
+
+    if (phase === 1) {
+      $("status").textContent =
+        `${generation}세대 · 포식 없음 · ` +
+        `돌연변이 발생 자손 ${mutationCount}마리`;
+
+      const observation = hasVariation()
+        ? "서로 다른 색깔의 나방이 나타났어요. " +
+          "오른쪽 색깔 분포 그래프를 확인해 보세요."
+        : "현재 나방의 색깔은 모두 같아요. " +
+          "돌연변이 확률이 0%인지 확인하고 더 진행해 보세요.";
+
+      $("insight").innerHTML = `
+        <strong>② ${generation}세대 · 돌연변이 관찰</strong><br>
+        이번 세대에서 돌연변이가 발생한 자손은
+        ${mutationCount}마리예요.<br>
+        ${observation}<br>
+        이 단계에서는 모든 개체가 생존하지만,
+        부모를 무작위로 선택하므로 기존 색깔의 비율도
+        우연히 달라질 수 있습니다.
+      `;
+    } else {
+      $("status").textContent =
+        `${generation}세대 · 생존 부모 ${survivors.length}마리 · ` +
+        `돌연변이 발생 자손 ${mutationCount}마리`;
+
+      const pressureNote = pressure === 0
+        ? "현재 포식 압력이 0%라서 색깔에 따른 포식 차이는 없습니다."
+        : "환경과 비슷한 색의 개체가 상대적으로 " +
+          "더 많이 생존하고 다음 세대의 부모가 될 수 있어요.";
+
+      $("insight").innerHTML = `
+        <strong>③ ${generation}세대 · 자연선택 관찰</strong><br>
+        부모 세대 중 ${survivors.length}마리가 살아남아
+        자손 ${N}마리를 만들었어요.<br>
+        ${pressureNote}<br>
+        개체가 환경에 맞춰 색을 바꾼 것이 아니라,
+        서로 다른 색깔의 개체가 번식에 기여한 비율이 달라진 결과예요.
+      `;
+    }
+  }
+
+  function autoTick() {
+    timer = null;
+
+    if (!running) return;
+
+    step();
+
+    if (!running || extinct) return;
+
+    autoRemaining--;
+
+    if (autoRemaining > 0) {
+      timer = setTimeout(autoTick, 300);
+    } else {
+      stopAuto();
+    }
+  }
+
+  function toggleAuto() {
+    if (running) {
+      stopAuto();
+      return;
+    }
+
+    if (phase === 0 || extinct) return;
+
+    running = true;
+    autoRemaining = 10;
+    updateControls();
+    autoTick();
+  }
+
+  function recordEnvironmentChange() {
+    const value = env();
+    const last = environmentHistory[
+      environmentHistory.length - 1
+    ];
+
+    if (last.g === generation) {
+      last.env = value;
+
+      if (
+        environmentHistory.length > 1 &&
+        environmentHistory[
+          environmentHistory.length - 2
+        ].env === value
+      ) {
+        environmentHistory.pop();
+      }
+    } else if (last.env !== value) {
+      environmentHistory.push({
+        g: generation,
+        env: value
+      });
+    }
+  }
+
+  function changeEnvironment() {
+    recordEnvironmentChange();
+    updateLabels();
+    render();
+
+    $("status").textContent =
+      `${generation}세대에서 환경 변경`;
+
+    const explanation = phase === 2
+      ? "다음 세대부터 새 환경에서 포식과 번식이 진행됩니다."
+      : "아직 포식은 적용되지 않아요. " +
+        "③단계부터 이 환경이 생존에 영향을 줍니다.";
+
+    $("insight").innerHTML = `
+      <strong>환경을 바꿨어요</strong><br>
+      기존 나방의 색깔과 위치는 그대로예요.<br>
+      ${explanation}
+    `;
+  }
+
+  function shadeColor(shade) {
+    // 색소 지수 0은 흰색, 100은 검정입니다.
+    const value = Math.round(255 * (1 - shade / 100));
+    return `rgb(${value},${value},${value})`;
+  }
+
+  function render() {
+    $("generation").textContent = generation + "세대";
+    $("population").textContent = population.length + "마리";
+
+    const mean = average();
+    const sd = standardDeviation();
+
+    $("average").textContent =
+      mean === null ? "—" : mean.toFixed(1);
+
+    $("spread").textContent =
+      sd === null ? "—" : sd.toFixed(1);
+
+    $("scene").style.backgroundColor = shadeColor(env());
+
+    $("habitatLabel").textContent =
+      (env() > 50 ? "어두운" : "밝은") +
+      ` 나무껍질 · 기준값 ${env()}` +
+      (phase < 2 ? " · 포식 없음" : "");
+
+    const fragment = document.createDocumentFragment();
+
+    population.slice(0, DISPLAY_COUNT).forEach(moth => {
+      const element = document.createElement("span");
+      element.className = "moth";
+      element.style.setProperty("--moth", shadeColor(moth.shade));
+
+      // 개체 생성 시 저장한 위치를 사용합니다.
+      element.style.left = moth.x + "%";
+      element.style.top = moth.y + "%";
+
+      element.appendChild(document.createElement("i"));
+      fragment.appendChild(element);
+    });
+
+    $("moths").replaceChildren(fragment);
+
+    updateControls();
+    drawCharts();
+  }
+
+  function setupCanvas(id) {
+    const canvas = $(id);
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.font = "11px system-ui";
+    ctx.lineWidth = 1;
+
+    return {
+      ctx,
+      w: rect.width,
+      h: rect.height
+    };
+  }
+
+  function drawHistory() {
+    if (!history.length) return;
+
+    const { ctx, w, h } = setupCanvas("historyChart");
+
+    const L = 40, R = 16, T = 25, B = 30;
+    const pw = w - L - R;
+    const ph = h - T - B;
+
+    if (pw <= 0 || ph <= 0) return;
+
+    const maxG = Math.max(10, generation);
+    const x = g => L + pw * g / maxG;
+    const y = value => T + ph * (1 - value / 100);
+
+    ctx.fillStyle = "#718078";
+    ctx.textAlign = "right";
+
+    for (let value = 0; value <= 100; value += 25) {
+      ctx.strokeStyle = "#e7ece5";
+      ctx.beginPath();
+      ctx.moveTo(L, y(value));
+      ctx.lineTo(w - R, y(value));
+      ctx.stroke();
+
+      ctx.fillText(String(value), L - 8, y(value) + 4);
+    }
+
+    ctx.textAlign = "center";
+
+    for (let index = 0; index <= 5; index++) {
+      const g = maxG * index / 5;
+      ctx.fillText(
+        Number.isInteger(g) ? String(g) : g.toFixed(1),
+        x(g),
+        h - 10
+      );
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillText("色素指数".replace("色素指数", "색소 지수"), L, 13);
+
+    // 과거 환경은 덮어쓰지 않고 변경 시점에 꺾어서 표시합니다.
+    ctx.strokeStyle = "#b88b35";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+
+    let previous = environmentHistory[0].env;
+    ctx.moveTo(x(0), y(previous));
+
+    for (const change of environmentHistory.slice(1)) {
+      ctx.lineTo(x(change.g), y(previous));
+      ctx.lineTo(x(change.g), y(change.env));
+      previous = change.env;
+    }
+
+    ctx.lineTo(x(maxG), y(previous));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (selectionStartGeneration !== null) {
+      const sx = x(selectionStartGeneration);
+
+      ctx.strokeStyle = "#8a948d";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, T);
+      ctx.lineTo(sx, h - B);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#637067";
+
+      const alignRight = sx > w * 0.65;
+      ctx.textAlign = alignRight ? "right" : "left";
+      ctx.fillText(
+        "③ 시작",
+        sx + (alignRight ? -5 : 5),
+        T + 12
+      );
+      ctx.textAlign = "left";
+    }
+
+    ctx.strokeStyle = "#326b50";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+
+    let connected = false;
+
+    for (const point of history) {
+      if (point.avg === null) {
+        connected = false;
+        continue;
+      }
+
+      if (connected) {
+        ctx.lineTo(x(point.g), y(point.avg));
+      } else {
+        ctx.moveTo(x(point.g), y(point.avg));
+        connected = true;
+      }
+    }
+
+    ctx.stroke();
+
+    ctx.fillStyle = "#326b50";
+
+    for (const point of history) {
+      if (point.avg === null) continue;
+
+      ctx.beginPath();
+      ctx.arc(x(point.g), y(point.avg), 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawDistribution() {
+    const { ctx, w, h } = setupCanvas("distributionChart");
+
+    const L = 40, R = 14, T = 25, B = 33;
+    const pw = w - L - R;
+    const ph = h - T - B;
+
+    if (pw <= 0 || ph <= 0) return;
+
+    // 固定の縦軸で世代間の比較をしやすくします。
+    const bins = Array(10).fill(0);
+
+    for (const moth of population) {
+      const index = Math.min(9, Math.floor(moth.shade / 10));
+      bins[index]++;
+    }
+
+    const x = value => L + pw * value / 100;
+    const y = count => T + ph * (1 - count / N);
+
+    ctx.fillStyle = "#718078";
+    ctx.textAlign = "right";
+
+    for (let count = 0; count <= N; count += 50) {
+      ctx.strokeStyle = "#e7ece5";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(L, y(count));
+      ctx.lineTo(w - R, y(count));
+      ctx.stroke();
+
+      ctx.fillText(String(count), L - 7, y(count) + 4);
+    }
+
+    bins.forEach((count, index) => {
+      const bx = x(index * 10) + 2;
+      const bw = pw / 10 - 4;
+      const bh = ph * count / N;
+
+      ctx.fillStyle = shadeColor(index * 10 + 5);
+      ctx.fillRect(bx, y(count), bw, bh);
+
+      if (count > 0) {
+        ctx.strokeStyle = "#7a847b";
+        ctx.strokeRect(bx, y(count), bw, bh);
+
+        ctx.fillStyle = "#47564b";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          String(count),
+          bx + bw / 2,
+          Math.max(14, y(count) - 5)
+        );
+      }
+    });
+
+    ctx.fillStyle = "#718078";
+    ctx.textAlign = "center";
+
+    for (let value = 0; value <= 100; value += 20) {
+      ctx.fillText(String(value), x(value), h - 12);
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillText("개체 수", L, 13);
+  }
+
+  function drawCharts() {
+    drawHistory();
+    drawDistribution();
+  }
+
+  $("advance").addEventListener("click", advancePhase);
+
+  $("next").addEventListener("click", () => {
+    if (!running) step();
+  });
+
+  $("run").addEventListener("click", toggleAuto);
+  $("reset").addEventListener("click", reset);
+
+  $("environment").addEventListener(
+    "change",
+    changeEnvironment
+  );
+
+  $("change").addEventListener("click", () => {
+    $("environment").value = env() > 50 ? "15" : "85";
+    changeEnvironment();
+  });
+
+  // 슬라이더 조작은 숫자만 갱신하므로 나방이 이동하지 않습니다.
+  ["mutation", "predation"].forEach(id => {
+    $(id).addEventListener("input", updateLabels);
+  });
+
+  window.addEventListener("resize", drawCharts);
+
+  reset();
+})();
+</script>
+</body>
+</html>
